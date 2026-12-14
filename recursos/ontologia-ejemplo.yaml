@@ -1,0 +1,67 @@
+# Ontología de ejemplo para una inmobiliaria
+# Es un ejemplo genérico, no el esquema real de Magno.
+# Sirve para la pregunta 4 del documento 5: ¿así lo escribirías?
+# Cada entidad dice en qué capa vive, qué significa cada campo y con qué se une.
+
+version: 0.1
+dominio: inmobiliaria de renta, venta y administración
+
+entidades:
+
+  propiedad:
+    capa: oro
+    descripcion: Una casa, departamento o local. Existe una sola vez, aunque tenga varias operaciones.
+    llave: id_propiedad
+    campos:
+      id_propiedad:  { tipo: uuid, descripcion: ID fijo. Nunca cambia. }
+      codigo_actual: { tipo: texto, descripcion: Apodo vigente. Cambia cuando cambia la operación. }
+      tipo:          { tipo: texto, valores: [casa, departamento, local, terreno] }
+      zona:          { tipo: texto, descripcion: Colonia y municipio. }
+      estatus:       { tipo: texto, valores: [disponible, apartada, rentada, vendida, obsoleta] }
+      creada_en:     { tipo: fecha_hora }
+      cambiada_en:   { tipo: fecha_hora }
+    une_con:
+      - { entidad: operacion, por: id_propiedad, relacion: una propiedad tiene muchas operaciones }
+      - { entidad: codigo_historico, por: id_propiedad, relacion: una propiedad tuvo muchos códigos }
+
+  codigo_historico:
+    capa: oro
+    descripcion: Cada código que tuvo una propiedad. Así se unen los duplicados.
+    llave: [id_propiedad, codigo]
+    campos:
+      codigo:      { tipo: texto }
+      vigente_de:  { tipo: fecha }
+      vigente_a:   { tipo: fecha, nulo: sí, descripcion: Vacío si es el código actual. }
+
+  operacion:
+    capa: oro
+    descripcion: Una renta, venta o administración de una propiedad, con su inicio y su fin.
+    llave: id_operacion
+    campos:
+      id_operacion: { tipo: uuid }
+      id_propiedad: { tipo: uuid }
+      tipo:         { tipo: texto, valores: [renta, venta, administracion] }
+      etapa:        { tipo: texto, valores: [nuevo, contactado, cita, visita, propuesta, firma, cerrado, caido] }
+      inicio:       { tipo: fecha }
+      fin:          { tipo: fecha, nulo: sí }
+
+  precio_historico:
+    capa: oro
+    descripcion: Cada precio que tuvo una propiedad o un comparable de mercado. No se sobrescribe; se agrega.
+    llave: [id_propiedad, vigente_de]
+    campos:
+      precio:      { tipo: numero, unidad: MXN }
+      fuente:      { tipo: texto, descripcion: De dónde salió el precio. }
+      vigente_de:  { tipo: fecha_hora }
+      vigente_a:   { tipo: fecha_hora, nulo: sí }
+
+  costo_proceso:
+    capa: oro
+    descripcion: Lo que gasta cada flujo o agente, por día. Ver recursos/costo-por-proceso.csv.
+    llave: [fecha, proceso]
+
+reglas_para_agentes:
+  - Consulta el oro. Ve a plata o bronce solo si el oro no tiene el dato, y dilo.
+  - Une siempre por id_propiedad, nunca por código.
+  - Lo obsoleto no se borra ni se ignora: se filtra por estatus.
+  - Si un campo no está en este diccionario, pregunta antes de inventarlo.
